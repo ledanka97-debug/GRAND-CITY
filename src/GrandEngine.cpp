@@ -2,6 +2,7 @@
 #include <emscripten/html5.h>
 #include <GLES3/gl3.h>
 #include "world/TerrainMesh.h"
+#include "world/WorldStreamer.h"
 
 #include <algorithm>
 #include <array>
@@ -210,7 +211,7 @@ public:
         renderer_.Render(camera,target,player_,cars_);
     }
 private:
-    Renderer renderer_;Player player_;std::vector<Box> buildings_;std::vector<Car> cars_;EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context_=0;
+    Renderer renderer_;world::WorldStreamer worldStreamer_;Player player_;std::vector<Box> buildings_;std::vector<Car> cars_;EMSCRIPTEN_WEBGL_CONTEXT_HANDLE context_=0;
     bool keys_[512]{};bool playerInCar_=false;int activeCar_=-1;float cameraYaw_=0,cameraPitch_=.16f;double lastTime_=0;
     static EM_BOOL ResizeCallback(int,const EmscriptenUiEvent*,void* u){static_cast<Game*>(u)->renderer_.Resize();return EM_TRUE;}
     static EM_BOOL KeyCallback(int type,const EmscriptenKeyboardEvent* e,void* u){
@@ -261,6 +262,7 @@ private:
         if(found>=0){activeCar_=found;playerInCar_=true;cars_[found].occupied=true;player_.position=cars_[found].position;player_.position.y=0;player_.verticalVelocity=0;}
     }
     void Update(float dt){
+        worldStreamer_.Update(player_.position.x,player_.position.z);
         // Ambient boulevard traffic: cars patrol their lanes and wrap around the district.
         for(int i=0;i<int(cars_.size());++i){
             Car& trafficCar=cars_[i];

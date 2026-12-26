@@ -1,4 +1,4 @@
-name: Deploy Grand City
+name: Build and deploy Grand City
 
 on:
   push:
@@ -15,20 +15,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build-and-deploy:
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.74
+          actions-cache-folder: emsdk-cache
+
+      - name: Configure Emscripten build
+        run: emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_RUNTIME_OUTPUT_DIRECTORY=${{ github.workspace }}/dist
+
+      - name: Compile C++ to WebAssembly
+        run: cmake --build build --parallel
+
+      - name: Prepare browser shell
+        run: |
+          mkdir -p dist
+          cp index.html dist/index.html
+          test -s dist/GrandCity.js
+          test -s dist/GrandCity.wasm
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
+
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

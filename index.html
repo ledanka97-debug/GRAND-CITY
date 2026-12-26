@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#101923">
+  <title>GRAND CITY</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Grand City 3D game"></canvas>
+  <div id="loading"><div class="loading-mark">GC</div><div class="loading-title">GRAND CITY</div><div class="loading-sub">ЗАГРУЗКА ГОРОДА</div><div class="loading-track"><i></i></div></div>
+  <header class="topbar"><div class="brand"><span class="brand-icon">G</span><span>GRAND <b>CITY</b><small>LEONIDA DISTRICT</small></span></div><div class="top-status"><span class="live-dot"></span> OPEN WORLD <span id="clock">16:42</span></div></header>
+  <section class="mission"><div class="mission-kicker">СВОБОДНЫЙ РЕЖИМ</div><div class="mission-title">Добро пожаловать в город.</div><div class="mission-text">Исследуй улицы, побережье и солнечный Vice District.</div></section>
+  <div class="minimap-frame"><div class="map-label">РАЙОН / VICE DISTRICT</div><canvas id="minimap" width="180" height="180"></canvas><div class="map-coords" id="coords">X 000 · Z 000</div></div>
+  <div class="hud-bottom"><div class="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>ДВИЖЕНИЕ</span><i></i><kbd>SHIFT</kbd><span>БЕГ</span><i></i><kbd>SPACE</kbd><span>ПРЫЖОК</span></div><div class="speed"><strong id="speed">0</strong><small>KM/H</small></div></div>
+  <div class="crosshair"><i></i><b></b></div>
+  <div id="start-screen"><div class="start-card"><div class="start-eyebrow">GRAND ENGINE PRESENTS</div><h1>GRAND<br><em>CITY</em></h1><p>Город не спит. Твоя история начинается здесь.</p><button id="start-button">ВОЙТИ В ГОРОД <span>↗</span></button><div class="start-note">WASD — движение · МЫШЬ — камера · SHIFT — бег</div></div></div>
+  <div class="toast" id="toast">Нажми ESC, чтобы освободить курсор</div>
+  <script src="./game.js"></script>
+</body>
+</html>

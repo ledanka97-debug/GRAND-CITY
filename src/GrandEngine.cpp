@@ -17,8 +17,6 @@
 #include <vector>
 
 namespace grand {
-constexpr float WORLD_LIMIT = 104.0f;
-constexpr float PLAYER_RADIUS = 0.48f;
 
 class Game {
 public:

@@ -52,7 +52,7 @@ struct Color{float r,g,b;};
 struct Object{Mat4 transform;Color color;};
 struct Box{float minX,maxX,minZ,maxZ;};
 struct Player{Vec3 position{0,0,8};float yaw=PI;float verticalVelocity=0;float walkTime=0;bool grounded=true;};
-struct Car{Vec3 position;float yaw=0;float speed=0;Color color;bool occupied=false;};
+struct Car{Vec3 position;float yaw=0;float speed=0;Color color;bool occupied=false;bool traffic=false;};
 
 class Renderer {
 public:
@@ -87,7 +87,8 @@ public:
         if(!playerInCar_)DrawCharacter(player,vp);
     }
     void BuildWorld(std::vector<Box>& buildingBoxes){
-        Add(0,-.28f,0,220,.5f,220,{.43f,.57f,.43f});
+        // The top of the terrain is exactly Y=0: the same height used by character physics.
+        Add(0,-.5f,0,220,1.0f,220,{.43f,.57f,.43f});
         // Main boulevard: buildings are deliberately kept outside this road corridor.
         Add(0,-.02f,0,14,.12f,220,{.105f,.13f,.15f});
         Add(-9,.02f,0,3,.18f,220,{.58f,.57f,.51f});Add(9,.02f,0,3,.18f,220,{.58f,.57f,.51f});
@@ -98,7 +99,7 @@ public:
                 Add(float(side*25),.0f,float(z),22,.12f,25,{.57f,.57f,.51f});
                 Add(float(side*55),-.10f,float(z),28,.1f,25,{.76f,.66f,.49f});
             }
-            for(int z=-90;z<=90;z+=18)AddPalm(float(side*13),float(z),6.2f+Random()*1.2f);
+            for(int z=-90;z<=90;z+=18){float px=float(side*13);AddPalm(px,float(z),6.2f+Random()*1.2f);buildingBoxes.push_back({px-.55f,px+.55f,float(z)-.55f,float(z)+.55f});}
         }
         const Color palette[]={{.76f,.68f,.54f},{.22f,.38f,.49f},{.65f,.34f,.36f},{.76f,.62f,.39f},{.79f,.81f,.76f},{.21f,.40f,.31f}};
         for(int side:{-1,1})for(int bx=0;bx<3;bx++)for(int bz=-3;bz<=3;bz++){
@@ -162,7 +163,18 @@ public:
         EmscriptenWebGLContextAttributes a;emscripten_webgl_init_context_attributes(&a);a.alpha=EM_FALSE;a.depth=EM_TRUE;a.antialias=EM_TRUE;a.majorVersion=2;a.minorVersion=0;
         context_=emscripten_webgl_create_context("#game",&a);if(context_<=0||emscripten_webgl_make_context_current(context_)!=EMSCRIPTEN_RESULT_SUCCESS)return false;
         if(!renderer_.Initialize())return false;renderer_.BuildWorld(buildings_);
-        cars_={{{-3.7f,0,-24},0,0,{.72f,.12f,.10f},false},{{3.7f,0,-48},PI,0,{.12f,.30f,.62f},false},{{-3.7f,0,48},0,0,{.78f,.68f,.28f},false},{{3.7f,0,72},PI,0,{.18f,.42f,.31f},false}};
+        cars_={
+            {{-3.7f,0,-24},0,0,{.72f,.12f,.10f},false,false},
+            {{3.7f,0,-48},PI,0,{.12f,.30f,.62f},false,false},
+            {{-3.7f,0,48},0,0,{.78f,.68f,.28f},false,false},
+            {{3.7f,0,72},PI,0,{.18f,.42f,.31f},false,false},
+            {{-3.7f,0,-88},0,7.0f,{.72f,.72f,.68f},false,true},
+            {{3.7f,0,-70},PI,8.0f,{.10f,.35f,.62f},false,true},
+            {{-3.7f,0,-18},0,6.5f,{.68f,.18f,.12f},false,true},
+            {{3.7f,0,12},PI,7.5f,{.78f,.65f,.28f},false,true},
+            {{-3.7f,0,55},0,8.5f,{.20f,.42f,.30f},false,true},
+            {{3.7f,0,86},PI,6.8f,{.68f,.68f,.70f},false,true}
+        };
         renderer_.Resize();emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW,this,EM_TRUE,ResizeCallback);
         emscripten_set_keydown_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW,this,EM_TRUE,KeyCallback);emscripten_set_keyup_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW,this,EM_TRUE,KeyCallback);
         emscripten_set_mousemove_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT,this,EM_TRUE,MouseCallback);emscripten_set_click_callback("#game",this,EM_TRUE,ClickCallback);
@@ -186,14 +198,37 @@ private:
     }
     static EM_BOOL ClickCallback(int,const EmscriptenMouseEvent*,void*){emscripten_request_pointerlock("#game",EM_FALSE);return EM_TRUE;}
     bool Collides(float x,float z,float radius)const{
+        // A hard, invisible perimeter prevents leaving the playable island.
         if(x<-WORLD_LIMIT+radius||x>WORLD_LIMIT-radius||z<-WORLD_LIMIT+radius||z>WORLD_LIMIT-radius)return true;
-        for(const Box& b:buildings_){float qx=std::clamp(x,b.minX,b.maxX),qz=std::clamp(z,b.minZ,b.maxZ);float dx=x-qx,dz=z-qz;if(dx*dx+dz*dz<radius*radius)return true;}
-        for(int i=0;i<int(cars_.size());++i){if(playerInCar_&&i==activeCar_)continue;const Car& c=cars_[i];float dx=x-c.position.x,dz=z-c.position.z;if(dx*dx+dz*dz<2.2f*2.2f)return true;}
+        for(const Box& b:buildings_){
+            const float qx=std::clamp(x,b.minX,b.maxX),qz=std::clamp(z,b.minZ,b.maxZ);
+            const float dx=x-qx,dz=z-qz;
+            if(dx*dx+dz*dz<=radius*radius)return true;
+        }
+        // Cars use an oriented rectangular footprint, not a point-distance test.
+        for(int i=0;i<int(cars_.size());++i){
+            if(playerInCar_&&i==activeCar_)continue;
+            const Car& c=cars_[i];
+            const float dx=x-c.position.x,dz=z-c.position.z;
+            const float cs=std::cos(c.yaw),sn=std::sin(c.yaw);
+            const float lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;
+            const float qx=std::max(std::abs(lx)-1.05f,0.0f);
+            const float qz=std::max(std::abs(lz)-2.12f,0.0f);
+            if(qx*qx+qz*qz<=(radius+.12f)*(radius+.12f))return true;
+        }
         return false;
     }
     void MoveWithCollision(float dx,float dz,float radius){
-        float nx=player_.position.x+dx;if(!Collides(nx,player_.position.z,radius))player_.position.x=nx;
-        float nz=player_.position.z+dz;if(!Collides(player_.position.x,nz,radius))player_.position.z=nz;
+        // Substeps stop fast movement from tunnelling through thin obstacles.
+        const float distance=std::sqrt(dx*dx+dz*dz);
+        const int steps=std::max(1,int(std::ceil(distance/.18f)));
+        const float sx=dx/float(steps),sz=dz/float(steps);
+        for(int i=0;i<steps;i++){
+            const float nx=player_.position.x+sx;
+            if(!Collides(nx,player_.position.z,radius))player_.position.x=nx;
+            const float nz=player_.position.z+sz;
+            if(!Collides(player_.position.x,nz,radius))player_.position.z=nz;
+        }
         player_.position.x=std::clamp(player_.position.x,-WORLD_LIMIT+radius,WORLD_LIMIT-radius);
         player_.position.z=std::clamp(player_.position.z,-WORLD_LIMIT+radius,WORLD_LIMIT-radius);
     }
@@ -203,6 +238,23 @@ private:
         if(found>=0){activeCar_=found;playerInCar_=true;cars_[found].occupied=true;player_.position=cars_[found].position;player_.position.y=0;player_.verticalVelocity=0;}
     }
     void Update(float dt){
+        // Ambient boulevard traffic: cars patrol their lanes and wrap around the district.
+        for(int i=0;i<int(cars_.size());++i){
+            Car& trafficCar=cars_[i];
+            if(!trafficCar.traffic|| (playerInCar_&&i==activeCar_))continue;
+            const float direction=trafficCar.yaw==0.0f?1.0f:-1.0f;
+            const float nextZ=trafficCar.position.z+direction*trafficCar.speed*dt;
+            bool blocked=false;
+            for(int j=0;j<int(cars_.size());++j){
+                if(i==j)continue;
+                const float dx=trafficCar.position.x-cars_[j].position.x;
+                const float dz=nextZ-cars_[j].position.z;
+                if(dx*dx+dz*dz<5.2f*5.2f){blocked=true;break;}
+            }
+            if(!blocked)trafficCar.position.z=nextZ;
+            if(trafficCar.position.z>WORLD_LIMIT-5)trafficCar.position.z=-WORLD_LIMIT+5;
+            if(trafficCar.position.z<-WORLD_LIMIT+5)trafficCar.position.z=WORLD_LIMIT-5;
+        }
         if(playerInCar_){
             Car& c=cars_[activeCar_];float throttle=float(keys_[87]||keys_[38])-float(keys_[83]||keys_[40]);float steer=float(keys_[68]||keys_[39])-float(keys_[65]||keys_[37]);
             c.speed+=throttle*12.0f*dt;c.speed*=std::pow(.985f,dt*60.0f);c.speed=std::clamp(c.speed,-8.0f,22.0f);
@@ -219,8 +271,9 @@ private:
         }
         if(keys_[32]&&player_.grounded){player_.verticalVelocity=7.2f;player_.grounded=false;}
         player_.verticalVelocity-=18.0f*dt;player_.position.y+=player_.verticalVelocity*dt;
-        if(player_.position.y<=0){player_.position.y=0;player_.verticalVelocity=0;player_.grounded=true;}
-        // The ground is a continuous collision surface; the world edge is a hard boundary.
+        if(player_.position.y<=0.0f){player_.position.y=0.0f;player_.verticalVelocity=0.0f;player_.grounded=true;}
+        // Character is always grounded on the continuous terrain plane.
+        if(player_.position.y<0.0f){player_.position.y=0.0f;player_.verticalVelocity=0.0f;player_.grounded=true;}
         player_.position.x=std::clamp(player_.position.x,-WORLD_LIMIT+PLAYER_RADIUS,WORLD_LIMIT-PLAYER_RADIUS);
         player_.position.z=std::clamp(player_.position.z,-WORLD_LIMIT+PLAYER_RADIUS,WORLD_LIMIT-PLAYER_RADIUS);
     }

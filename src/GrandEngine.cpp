@@ -1,11 +1,13 @@
 #include <emscripten.h>
 #include <emscripten/html5.h>
-#include <GLES3/gl3.h>\n#include "world/TerrainMesh.h"
+#include <GLES3/gl3.h>
+#include "world/TerrainMesh.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdint>\n#include <cstddef>
+#include <cstdint>
+#include <cstddef>
 #include <vector>
 
 namespace grand {
@@ -82,7 +84,8 @@ public:
     void Render(const Vec3& camera,const Vec3& target,const Player& player,const std::vector<Car>& cars){
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);glUseProgram(program_);
         Mat4 vp=Multiply(projection_,LookAt(camera,target));glUniform3f(cameraLocation_,camera.x,camera.y,camera.z);
-        DrawTerrain(vp);\n        for(const auto& o:world_)Draw(o,vp);
+        DrawTerrain(vp);
+        for(const auto& o:world_)Draw(o,vp);
         for(const auto& car:cars)DrawCar(car,vp);
         if(!playerInCar_)DrawCharacter(player,vp);
     }

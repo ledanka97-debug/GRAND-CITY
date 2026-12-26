@@ -257,7 +257,7 @@ private:
         player_.position.z=std::clamp(player_.position.z,-WORLD_LIMIT+radius,WORLD_LIMIT-radius);
     }
     int NearbyCar() const {
-        float best=5.0f;int found=-1;
+        float best=6.0f;int found=-1;
         for(int i=0;i<int(cars_.size());++i){
             if(cars_[i].occupied)continue;
             float dx=player_.position.x-cars_[i].position.x;

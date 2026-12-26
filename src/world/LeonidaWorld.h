@@ -31,7 +31,7 @@ struct RegionDefinition {
     float roadDensity;
     float urbanDensity;
     float vegetationDensity;
-    std::array<std::uint8_t, 3> neighbours;
+    std::array<std::uint8_t, 4> neighbours;
     std::uint8_t neighbourCount;
 };
 

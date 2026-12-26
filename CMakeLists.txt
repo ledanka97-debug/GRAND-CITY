@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(GrandEngine VERSION 0.6.0 LANGUAGES CXX)
+project(GrandEngine VERSION 0.7.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,8 +7,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(GrandCity
     src/GrandEngine.cpp
-    src/world/TerrainMesh.h
+    src/core/Math.h
+    src/game/Components.h
+    src/game/VehicleSystem.h
+    src/physics/CollisionWorld.h
+    src/render/Renderer.h
     src/world/LeonidaWorld.h
+    src/world/TerrainMesh.h
     src/world/WorldStreamer.h
 )
 
@@ -19,13 +24,7 @@ if(EMSCRIPTEN)
         OUTPUT_NAME "GrandCity"
         SUFFIX ".js"
     )
-
-    target_compile_options(GrandCity PRIVATE
-        -O3
-        -Wall
-        -Wextra
-    )
-
+    target_compile_options(GrandCity PRIVATE -O3 -Wall -Wextra)
     target_link_options(GrandCity PRIVATE
         -O3
         -sMIN_WEBGL_VERSION=2

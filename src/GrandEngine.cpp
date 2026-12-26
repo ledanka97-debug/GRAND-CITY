@@ -256,13 +256,43 @@ private:
         player_.position.x=std::clamp(player_.position.x,-WORLD_LIMIT+radius,WORLD_LIMIT-radius);
         player_.position.z=std::clamp(player_.position.z,-WORLD_LIMIT+radius,WORLD_LIMIT-radius);
     }
+    int NearbyCar() const {
+        float best=5.0f;int found=-1;
+        for(int i=0;i<int(cars_.size());++i){
+            if(cars_[i].occupied)continue;
+            float dx=player_.position.x-cars_[i].position.x;
+            float dz=player_.position.z-cars_[i].position.z;
+            float d=std::sqrt(dx*dx+dz*dz);
+            if(d<best){best=d;found=i;}
+        }
+        return found;
+    }
+    void UpdateVehiclePrompt(){
+        const bool visible=!playerInCar_&&NearbyCar()>=0;
+        EM_ASM({
+            const p=document.getElementById('vehiclePrompt');
+            if(p)p.style.display=$0?'block':'none';
+        },visible?1:0);
+    }
     void ToggleCar(){
-        if(playerInCar_){Car& c=cars_[activeCar_];playerInCar_=false;c.occupied=false;player_.position.x=c.position.x+std::cos(c.yaw)*2.3f;player_.position.z=c.position.z-std::sin(c.yaw)*2.3f;player_.position.y=0;activeCar_=-1;return;}
-        float best=3.6f;int found=-1;for(int i=0;i<int(cars_.size());++i){float dx=player_.position.x-cars_[i].position.x,dz=player_.position.z-cars_[i].position.z;float d=std::sqrt(dx*dx+dz*dz);if(d<best){best=d;found=i;}}
-        if(found>=0){activeCar_=found;playerInCar_=true;cars_[found].occupied=true;player_.position=cars_[found].position;player_.position.y=0;player_.verticalVelocity=0;}
+        if(playerInCar_){
+            Car& c=cars_[activeCar_];
+            playerInCar_=false;c.occupied=false;
+            player_.position.x=c.position.x+std::cos(c.yaw)*2.3f;
+            player_.position.z=c.position.z-std::sin(c.yaw)*2.3f;
+            player_.position.y=0;activeCar_=-1;
+            return;
+        }
+        const int found=NearbyCar();
+        if(found>=0){
+            activeCar_=found;playerInCar_=true;cars_[found].occupied=true;
+            player_.position=cars_[found].position;player_.position.y=0;
+            player_.verticalVelocity=0;
+        }
     }
     void Update(float dt){
         worldStreamer_.Update(player_.position.x,player_.position.z);
+        UpdateVehiclePrompt();
         // Ambient boulevard traffic: cars patrol their lanes and wrap around the district.
         for(int i=0;i<int(cars_.size());++i){
             Car& trafficCar=cars_[i];

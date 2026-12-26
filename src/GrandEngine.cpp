@@ -99,8 +99,8 @@ public:
 
     void Resize()
     {
+        EM_ASM({const c=document.getElementById('game');const dpr=Math.min(window.devicePixelRatio||1,1.5);c.width=Math.max(1,Math.floor(window.innerWidth*dpr));c.height=Math.max(1,Math.floor(window.innerHeight*dpr));});
         int width=0,height=0;emscripten_get_canvas_element_size("#game",&width,&height);
-        if(width<=0||height<=0){double dpr=emscripten_get_device_pixel_ratio();EM_ASM({const c=document.getElementById('game');c.width=Math.max(1,Math.floor(innerWidth*$0));c.height=Math.max(1,Math.floor(innerHeight*$0));},dpr);emscripten_get_canvas_element_size("#game",&width,&height);}
         width=std::max(width,1);height=std::max(height,1);glViewport(0,0,width,height);
         projection_=Perspective(PI/3.0f,float(width)/float(height),.1f,420.0f);
     }
@@ -249,7 +249,10 @@ private:
     }
     static EM_BOOL MouseCallback(int,const EmscriptenMouseEvent* e,void* user)
     {
-        auto* g=static_cast<Game*>(user);if(emscripten_is_pointerlock()) {g->cameraYaw_-=float(e->movementX)*.0022f;g->cameraPitch_=std::clamp(g->cameraPitch_+float(e->movementY)*.0018f,-.12f,.72f);}return EM_TRUE;
+        auto* g=static_cast<Game*>(user);EmscriptenPointerlockChangeEvent lockState{};
+        if(emscripten_get_pointerlock_status(&lockState)==EMSCRIPTEN_RESULT_SUCCESS&&lockState.isActive)
+        {g->cameraYaw_-=float(e->movementX)*.0022f;g->cameraPitch_=std::clamp(g->cameraPitch_+float(e->movementY)*.0018f,-.12f,.72f);}
+        return EM_TRUE;
     }
     static EM_BOOL ClickCallback(int,const EmscriptenMouseEvent*,void*)
     {emscripten_request_pointerlock("#game",EM_FALSE);return EM_TRUE;}

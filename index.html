@@ -4,19 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#101923">
-  <title>GRAND CITY</title>
-  <link rel="stylesheet" href="./style.css">
+  <title>Grand City — Grand Engine</title>
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91b7c1}
+    #game{display:block;width:100%;height:100%;outline:none;touch-action:none}
+    #loading{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#101923;color:#edf3ee;font:600 12px Arial,sans-serif;letter-spacing:3px;transition:opacity .35s}
+    #loading strong{font-size:34px;letter-spacing:5px;color:#8fe3d8}
+    #loading small{color:#a9b8b7;letter-spacing:2px}
+    #error{position:fixed;left:20px;right:20px;bottom:20px;color:#ffd6d6;background:#401d24;padding:12px;border-radius:6px;font:13px Arial,sans-serif;display:none}
+  </style>
 </head>
 <body>
-  <canvas id="game" aria-label="Grand City 3D game"></canvas>
-  <div id="loading"><div class="loading-mark">GC</div><div class="loading-title">GRAND CITY</div><div class="loading-sub">ЗАГРУЗКА ГОРОДА</div><div class="loading-track"><i></i></div></div>
-  <header class="topbar"><div class="brand"><span class="brand-icon">G</span><span>GRAND <b>CITY</b><small>LEONIDA DISTRICT</small></span></div><div class="top-status"><span class="live-dot"></span> OPEN WORLD <span id="clock">16:42</span></div></header>
-  <section class="mission"><div class="mission-kicker">СВОБОДНЫЙ РЕЖИМ</div><div class="mission-title">Добро пожаловать в город.</div><div class="mission-text">Исследуй улицы, побережье и солнечный Vice District.</div></section>
-  <div class="minimap-frame"><div class="map-label">РАЙОН / VICE DISTRICT</div><canvas id="minimap" width="180" height="180"></canvas><div class="map-coords" id="coords">X 000 · Z 000</div></div>
-  <div class="hud-bottom"><div class="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>ДВИЖЕНИЕ</span><i></i><kbd>SHIFT</kbd><span>БЕГ</span><i></i><kbd>SPACE</kbd><span>ПРЫЖОК</span></div><div class="speed"><strong id="speed">0</strong><small>KM/H</small></div></div>
-  <div class="crosshair"><i></i><b></b></div>
-  <div id="start-screen"><div class="start-card"><div class="start-eyebrow">GRAND ENGINE PRESENTS</div><h1>GRAND<br><em>CITY</em></h1><p>Город не спит. Твоя история начинается здесь.</p><button id="start-button">ВОЙТИ В ГОРОД <span>↗</span></button><div class="start-note">WASD — движение · МЫШЬ — камера · SHIFT — бег</div></div></div>
-  <div class="toast" id="toast">Нажми ESC, чтобы освободить курсор</div>
-  <script src="./game.js"></script>
+  <canvas id="game" oncontextmenu="event.preventDefault()"></canvas>
+  <div id="loading"><strong>GRAND CITY</strong><span>GRAND ENGINE · WEBASSEMBLY</span><small>ЗАГРУЗКА ИГРОВОГО МИРА</small></div>
+  <div id="error"></div>
+  <script>
+    var Module = {
+      canvas: document.getElementById('game'),
+      onRuntimeInitialized: function () {
+        var loading = document.getElementById('loading');
+        loading.style.opacity = '0';
+        setTimeout(function () { loading.remove(); }, 400);
+      },
+      onAbort: function (reason) {
+        var error = document.getElementById('error');
+        error.style.display = 'block';
+        error.textContent = 'Не удалось запустить Grand Engine: ' + reason;
+      }
+    };
+  </script>
+  <script src="./GrandCity.js"></script>
 </body>
 </html>

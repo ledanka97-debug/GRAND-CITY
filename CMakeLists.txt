@@ -7,6 +7,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(GrandCity
     src/GrandEngine.cpp\n    src/world/TerrainMesh.h
+    src/world/LeonidaWorld.h
+    src/world/WorldStreamer.h
 )
 
 target_include_directories(GrandCity PRIVATE src)

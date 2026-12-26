@@ -96,23 +96,18 @@ public:
             {.72f,.43f,.35f},{.77f,.62f,.43f},{.80f,.82f,.77f},
             {.36f,.53f,.57f},{.69f,.73f,.67f},{.85f,.76f,.67f}
         };
+        constexpr float blockCenters[]={-95.0f,-60.0f,-20.0f,20.0f,60.0f,95.0f};
         int buildingNumber=0;
-        for(int ix=-2;ix<=2;++ix){
-            for(int iz=-2;iz<=2;++iz){
-                for(int sx:{-1,1}){
-                    for(int sz:{-1,1}){
-                        const float x=float(ix)*40.0f+float(sx)*20.0f;
-                        const float z=float(iz)*40.0f+float(sz)*20.0f;
-                        const float w=12.0f+Random()*3.0f;
-                        const float d=12.0f+Random()*3.0f;
-                        float h=10.0f+Random()*20.0f;
-                        if(buildingNumber%11==0)h=34.0f+Random()*12.0f;
-                        if(buildingNumber%7==0)h=7.5f+Random()*3.0f;
-                        const Color color=palette[(buildingNumber*5+int(Random()*8))%9];
-                        AddArtDecoBuilding(x,z,w,d,h,color,buildingBoxes,buildingNumber);
-                        ++buildingNumber;
-                    }
-                }
+        for(float x:blockCenters){
+            for(float z:blockCenters){
+                const float w=(std::abs(x)>90.0f?10.5f:12.0f)+Random()*2.4f;
+                const float d=(std::abs(z)>90.0f?10.5f:12.0f)+Random()*2.4f;
+                float h=10.0f+Random()*20.0f;
+                if(buildingNumber%11==0)h=34.0f+Random()*12.0f;
+                if(buildingNumber%7==0)h=7.5f+Random()*3.0f;
+                const Color color=palette[(buildingNumber*5+int(Random()*8))%9];
+                AddArtDecoBuilding(x,z,w,d,h,color,buildingBoxes,buildingNumber);
+                ++buildingNumber;
             }
         }
 

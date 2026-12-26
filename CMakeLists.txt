@@ -25,8 +25,6 @@ if(EMSCRIPTEN)
 
     target_link_options(GrandCity PRIVATE
         -O3
-        -sUSE_WEBGL2=1
-        -sFULL_ES3=1
         -sMIN_WEBGL_VERSION=2
         -sMAX_WEBGL_VERSION=2
         -sALLOW_MEMORY_GROWTH=1

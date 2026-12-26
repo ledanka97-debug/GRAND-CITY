@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(GrandCity
-    src/GrandEngine.cpp
+    src/GrandEngine.cpp\n    src/world/TerrainMesh.h
 )
 
 target_include_directories(GrandCity PRIVATE src)

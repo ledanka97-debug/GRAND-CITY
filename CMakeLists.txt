@@ -6,7 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(GrandCity
-    src/GrandEngine.cpp\n    src/world/TerrainMesh.h
+    src/GrandEngine.cpp
+    src/world/TerrainMesh.h
     src/world/LeonidaWorld.h
     src/world/WorldStreamer.h
 )

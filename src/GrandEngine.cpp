@@ -1,11 +1,11 @@
 #include <emscripten.h>
 #include <emscripten/html5.h>
-#include <GLES3/gl3.h>
+#include <GLES3/gl3.h>\n#include "world/TerrainMesh.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdint>
+#include <cstdint>\n#include <cstddef>
 #include <vector>
 
 namespace grand {
@@ -71,7 +71,7 @@ public:
         if(!ok){program_=0;return false;}
         mvpLocation_=glGetUniformLocation(program_,"uMvp");modelLocation_=glGetUniformLocation(program_,"uModel");
         colorLocation_=glGetUniformLocation(program_,"uColor");cameraLocation_=glGetUniformLocation(program_,"uCamera");
-        BuildCube();glEnable(GL_DEPTH_TEST);glEnable(GL_CULL_FACE);glCullFace(GL_BACK);glClearColor(.55f,.72f,.76f,1);
+        BuildCube();BuildTerrain();glEnable(GL_DEPTH_TEST);glEnable(GL_CULL_FACE);glCullFace(GL_BACK);glClearColor(.55f,.72f,.76f,1);
         return true;
     }
     void Resize(){
@@ -82,13 +82,13 @@ public:
     void Render(const Vec3& camera,const Vec3& target,const Player& player,const std::vector<Car>& cars){
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);glUseProgram(program_);
         Mat4 vp=Multiply(projection_,LookAt(camera,target));glUniform3f(cameraLocation_,camera.x,camera.y,camera.z);
-        for(const auto& o:world_)Draw(o,vp);
+        DrawTerrain(vp);\n        for(const auto& o:world_)Draw(o,vp);
         for(const auto& car:cars)DrawCar(car,vp);
         if(!playerInCar_)DrawCharacter(player,vp);
     }
     void BuildWorld(std::vector<Box>& buildingBoxes){
         // The top of the terrain is exactly Y=0: the same height used by character physics.
-        Add(0,-.5f,0,220,1.0f,220,{.43f,.57f,.43f});
+        // The ground is an indexed terrain mesh, not a giant cube.
         // Main boulevard: buildings are deliberately kept outside this road corridor.
         Add(0,-.02f,0,14,.12f,220,{.105f,.13f,.15f});
         Add(-9,.02f,0,3,.18f,220,{.58f,.57f,.51f});Add(9,.02f,0,3,.18f,220,{.58f,.57f,.51f});
@@ -117,7 +117,7 @@ public:
     }
     void SetPlayerInCar(bool value){playerInCar_=value;}
 private:
-    GLuint program_=0,vao_=0,vbo_=0;GLint mvpLocation_=-1,modelLocation_=-1,colorLocation_=-1,cameraLocation_=-1;
+    GLuint program_=0,vao_=0,vbo_=0,terrainVao_=0,terrainVbo_=0,terrainIbo_=0;GLsizei terrainIndexCount_=0;GLint mvpLocation_=-1,modelLocation_=-1,colorLocation_=-1,cameraLocation_=-1;
     Mat4 projection_=Mat4::Identity();std::vector<float> vertices_;std::vector<Object> world_;uint32_t randomState_=71423;bool playerInCar_=false;
     float Random(){randomState_=randomState_*1664525u+1013904223u;return float(randomState_)/4294967295.0f;}
     static GLuint Compile(GLenum type,const char* src){GLuint s=glCreateShader(type);glShaderSource(s,1,&src,nullptr);glCompileShader(s);GLint ok=0;glGetShaderiv(s,GL_COMPILE_STATUS,&ok);if(!ok){glDeleteShader(s);return 0;}return s;}
@@ -132,6 +132,26 @@ private:
         glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(vertices_.size()*sizeof(float)),vertices_.data(),GL_STATIC_DRAW);
         glEnableVertexAttribArray(0);glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,6*sizeof(float),(void*)0);
         glEnableVertexAttribArray(1);glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,6*sizeof(float),(void*)(3*sizeof(float)));glBindVertexArray(0);
+    }
+    void BuildTerrain(){
+        const auto mesh=world::BuildUrbanTerrain(110.0f,96);
+        terrainIndexCount_=static_cast<GLsizei>(mesh.indices.size());
+        glGenVertexArrays(1,&terrainVao_);glBindVertexArray(terrainVao_);
+        glGenBuffers(1,&terrainVbo_);glBindBuffer(GL_ARRAY_BUFFER,terrainVbo_);
+        glBufferData(GL_ARRAY_BUFFER,GLsizeiptr(mesh.vertices.size()*sizeof(world::TerrainVertex)),mesh.vertices.data(),GL_STATIC_DRAW);
+        glGenBuffers(1,&terrainIbo_);glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,terrainIbo_);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER,GLsizeiptr(mesh.indices.size()*sizeof(std::uint32_t)),mesh.indices.data(),GL_STATIC_DRAW);
+        glEnableVertexAttribArray(0);glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(world::TerrainVertex),(void*)offsetof(world::TerrainVertex,px));
+        glEnableVertexAttribArray(1);glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,sizeof(world::TerrainVertex),(void*)offsetof(world::TerrainVertex,nx));
+        glBindVertexArray(0);
+    }
+    void DrawTerrain(const Mat4& vp){
+        if(!terrainVao_)return;
+        const Mat4 model=Mat4::Identity();
+        glUniformMatrix4fv(mvpLocation_,1,GL_FALSE,vp.v.data());
+        glUniformMatrix4fv(modelLocation_,1,GL_FALSE,model.v.data());
+        glUniform3f(colorLocation_,.31f,.43f,.29f);
+        glBindVertexArray(terrainVao_);glDrawElements(GL_TRIANGLES,terrainIndexCount_,GL_UNSIGNED_INT,nullptr);glBindVertexArray(0);
     }
     void Add(float x,float y,float z,float sx,float sy,float sz,Color c){world_.push_back({Multiply(Translate(x,y,z),Scale(sx,sy,sz)),c});}
     void AddPalm(float x,float z,float h){Add(x,h*.5f,z,.22f,h,.22f,{.36f,.25f,.16f});for(int i=0;i<7;i++){float a=float(i)*2*PI/7;world_.push_back({Multiply(Translate(x+std::cos(a)*1.05f,h+.12f,z+std::sin(a)*1.05f),Multiply(RotateY(a),Scale(1.45f,.16f,.38f))),{.16f,.35f,.23f}});}}
